@@ -1,13 +1,38 @@
 @import "../theme.css";
 
+html {
+  background: var(--md-surface);
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-outline-variant) transparent;
+}
+
 body {
   width: 360px;
-  margin: 0;
+  margin: 0 auto;
   padding: 0 12px 16px;
-  background: var(--md-surface);
   color: var(--md-on-surface);
   font: 400 14px/20px "Google Sans Flex", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-variation-settings: var(--rounded);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+svg {
+  fill: currentColor;
 }
 
 a {
@@ -20,163 +45,168 @@ a {
   outline-offset: 2px;
 }
 
+/* Views: home and settings. Each slides in from its side. */
+
+.switched .view {
+  animation: enter-back 300ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.switched #settings {
+  animation-name: enter;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
 /* Top bar */
 
-/* Fixed height, so the header doesn't move when "Clear all" appears. */
 .top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
   height: 64px;
-  margin-bottom: 4px;
-  padding-left: 4px;
+  background: var(--md-surface);
 }
 
-/* 20px keeps "StreetPass for Bluesky" on one line next to the count and
-   "Clear all" in a 360px popup. */
+.logo {
+  flex: none;
+  margin-left: 4px;
+}
+
 h1 {
+  flex: 1;
   min-width: 0;
-  margin: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 20px;
   line-height: 28px;
   font-weight: 600;
-  font-variation-settings: "wdth" 100;
 }
 
-.count {
-  color: var(--md-on-surface-variant);
-  font-size: 16px;
-  line-height: 24px;
-  font-variant-numeric: tabular-nums;
-}
+/* Buttons. Round at rest, squarer while pressed. */
 
-.text-button {
+.button,
+.icon-button {
   flex: none;
-  margin-left: auto;
-  white-space: nowrap;
+  border: 0;
+  border-radius: 20px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  transition: background-color var(--effects), border-radius var(--spatial);
+}
+
+.button {
   height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--shape-full);
-  background: transparent;
-  color: var(--md-primary);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
-}
-
-.text-button:hover {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
-
-.text-button:active {
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-
-.text-button.confirm {
-  color: var(--md-error);
-}
-
-/* The confirm label carries the number, so the count steps aside for it. */
-.top-bar:has(.confirm) .count {
-  display: none;
-}
-
-.text-button[hidden] {
-  display: none;
-}
-
-/* Search */
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  margin-bottom: 16px;
   padding: 0 16px;
-  border-radius: var(--shape-full);
-  background: var(--md-surface-container-high);
-  color: var(--md-on-surface-variant);
-}
-
-.search[hidden] {
-  display: none;
-}
-
-.search svg {
-  flex: none;
-  fill: currentColor;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--md-on-surface);
-  font: inherit;
-  font-size: 16px;
-  outline: none;
-}
-
-.search input::placeholder {
-  color: var(--md-on-surface-variant);
-}
-
-.search:focus-within {
-  outline: 2px solid var(--md-primary);
-  outline-offset: -2px;
-}
-
-/* Groups */
-
-.group + .group {
-  margin-top: 16px;
-}
-
-.group h2 {
-  margin: 0 0 8px;
-  padding: 0 4px;
-  color: var(--md-on-surface-variant);
-  font-size: 14px;
-  line-height: 20px;
   font-weight: 500;
+  font-variation-settings: var(--rounded);
+  white-space: nowrap;
 }
 
-/* List */
+.icon-button {
+  --button-bg: transparent;
+  --button-fg: var(--md-on-surface-variant);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
 
-.list {
+.filled {
+  --button-bg: var(--md-primary);
+  --button-fg: var(--md-on-primary);
+}
+
+.tonal {
+  --button-bg: var(--md-primary-container);
+  --button-fg: var(--md-on-primary-container);
+}
+
+.text {
+  --button-bg: transparent;
+  --button-fg: var(--md-on-primary-container);
+}
+
+.danger {
+  --button-bg: transparent;
+  --button-fg: var(--md-error);
+}
+
+.danger.confirm {
+  --button-bg: var(--md-error);
+  --button-fg: var(--md-surface);
+}
+
+:is(.button, .icon-button):hover {
+  background: color-mix(in srgb, var(--button-fg) 8%, var(--button-bg));
+}
+
+:is(.button, .icon-button):active {
+  background: color-mix(in srgb, var(--button-fg) 12%, var(--button-bg));
+  border-radius: 10px;
+}
+
+.button:disabled {
+  background: transparent;
+  color: color-mix(in srgb, var(--md-on-surface) 38%, transparent);
+  cursor: default;
+}
+
+/* Lists. Items share one container with large outer and small inner corners. */
+
+.list,
+.rows {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--shape-lg);
 }
 
-.person {
-  position: relative;
+.person,
+.row {
   display: flex;
   align-items: center;
-  background: var(--md-surface-container);
+  background: var(--item-bg);
   border-radius: var(--shape-xs);
+  transition: background-color var(--effects), border-radius var(--spatial);
 }
 
-.person:first-child {
+.person:first-child,
+.row:first-child,
+section > .row {
   border-top-left-radius: var(--shape-lg);
   border-top-right-radius: var(--shape-lg);
 }
 
-.person:last-child {
+.person:last-child,
+.row:last-child,
+section > .row {
   border-bottom-left-radius: var(--shape-lg);
   border-bottom-right-radius: var(--shape-lg);
+}
+
+/* People */
+
+.person {
+  --item-bg: var(--md-surface-container);
 }
 
 .person-link {
@@ -185,24 +215,23 @@ h1 {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 4px 12px 16px;
+  padding: 12px 0 12px 16px;
   color: inherit;
   text-decoration: none;
   border-radius: inherit;
 }
 
-/* State layer: on-surface at 8% on hover, 10% on press. */
+.person-link:focus-visible {
+  outline-offset: -2px;
+}
+
 .person:has(.person-link:hover) {
-  background: color-mix(in srgb, var(--md-on-surface) 8%, var(--md-surface-container));
+  background: color-mix(in srgb, var(--md-on-surface) 8%, var(--item-bg));
 }
 
 .person:has(.person-link:active) {
-  background: color-mix(in srgb, var(--md-on-surface) 10%, var(--md-surface-container));
-}
-
-.person,
-.icon-button {
-  transition: background-color var(--fast) var(--ease);
+  background: color-mix(in srgb, var(--md-on-surface) 12%, var(--item-bg));
+  border-radius: var(--shape-lg);
 }
 
 .avatar {
@@ -214,7 +243,8 @@ h1 {
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
+  font-variation-settings: var(--rounded);
   mask: url("cookie.svg") center / contain no-repeat;
 }
 
@@ -224,14 +254,16 @@ h1 {
   object-fit: cover;
 }
 
-.avatar img:not([src]) {
-  display: none;
-}
-
 .person-text {
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+.name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .name,
@@ -252,61 +284,213 @@ h1 {
   color: var(--md-on-surface-variant);
 }
 
+.new,
 .source {
-  margin-top: 4px;
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 2px 10px;
   border-radius: var(--shape-full);
-  background: var(--md-tertiary-container);
-  color: var(--md-on-tertiary-container);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
 }
 
-.source:empty {
+.new {
+  flex: none;
+  padding: 1px 8px;
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+}
+
+.source {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 2px 8px;
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+}
+
+.person .icon-button {
+  margin-right: 8px;
+}
+
+/* The current site, with the people on this page attached below */
+
+.here {
+  margin-bottom: 24px;
+}
+
+.site-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 12px 16px 12px 20px;
+  background: var(--md-surface-container-low);
+  border-radius: var(--shape-xl);
+}
+
+.site-row:has(+ .list > *) {
+  border-bottom-left-radius: var(--shape-xs);
+  border-bottom-right-radius: var(--shape-xs);
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+#site-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+#site-status {
+  color: var(--md-on-surface-variant);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#here-list {
+  margin-top: 2px;
+}
+
+#here-list .person {
+  --item-bg: var(--md-primary-container);
+  border-top-left-radius: var(--shape-xs);
+  border-top-right-radius: var(--shape-xs);
+  color: var(--md-on-primary-container);
+  animation: found 500ms cubic-bezier(0.38, 1.21, 0.22, 1);
+}
+
+#here-list .person:last-child {
+  border-bottom-left-radius: var(--shape-xl);
+  border-bottom-right-radius: var(--shape-xl);
+}
+
+#here-list :is(.handle, .icon-button) {
+  --button-fg: currentColor;
+  color: inherit;
+}
+
+/* The larger picture takes its extra 8px from the space around it, so names
+   line up with the rest of the list. */
+#here-list .person-link {
+  gap: 12px;
+  padding-left: 12px;
+}
+
+#here-list .avatar {
+  width: 56px;
+  height: 56px;
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-size: 24px;
+}
+
+#here-list .name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+@keyframes found {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* Search */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  margin-bottom: 16px;
+  padding: 0 4px 0 16px;
+  border-radius: var(--shape-full);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+}
+
+.search > svg {
+  flex: none;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--md-on-surface);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  caret-color: var(--md-primary);
+}
+
+/* The field has its own clear button, which Firefox lacks. */
+.search input::-webkit-search-cancel-button {
   display: none;
 }
 
-.icon-button {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-right: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--shape-full);
-  background: transparent;
+.search input::placeholder {
   color: var(--md-on-surface-variant);
-  cursor: pointer;
+  opacity: 1;
 }
 
-.icon-button svg {
-  fill: currentColor;
+.search:has(input:focus-visible) {
+  outline: 2px solid var(--md-primary);
+  outline-offset: -2px;
 }
 
-.icon-button:hover {
-  background: color-mix(in srgb, var(--md-on-surface-variant) 8%, transparent);
+/* Groups in the list and sections in settings */
+
+.group + .group {
+  margin-top: 20px;
 }
 
-.icon-button:active {
-  background: color-mix(in srgb, var(--md-on-surface-variant) 10%, transparent);
+:is(.group, #settings section) h2 {
+  margin-bottom: 8px;
+  padding: 0 4px;
+  color: var(--md-on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
 }
+
+/* Nobody to show */
 
 .empty {
-  margin: 0;
-  padding: 20px;
-  border-radius: var(--shape-lg);
-  background: var(--md-surface-container-low);
-  color: var(--md-on-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0 24px;
 }
 
-.empty code {
-  font: inherit;
-  color: var(--md-on-surface);
+.empty h2 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.no-match {
+  padding: 24px 16px;
+  color: var(--md-on-surface-variant);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 /* Missing site access (Firefox lets users withhold it) */
@@ -315,86 +499,72 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding: 16px;
-  border-radius: var(--shape-lg);
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 20px;
+  border-radius: var(--shape-xl);
   background: var(--md-tertiary-container);
   color: var(--md-on-tertiary-container);
 }
 
-.access[hidden] {
-  display: none;
-}
-
-.access p {
-  margin: 0;
-}
-
-.filled-button {
-  height: 40px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: var(--shape-full);
-  background: var(--md-primary);
-  color: var(--md-on-primary);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color var(--fast) var(--ease);
-}
-
-.filled-button:hover {
-  background: color-mix(in srgb, var(--md-on-primary) 8%, var(--md-primary));
-}
-
-.filled-button:active {
-  background: color-mix(in srgb, var(--md-on-primary) 10%, var(--md-primary));
+.access h2 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
 }
 
 /* Settings */
 
-.settings {
-  margin-top: 12px;
-  padding: 16px;
-  border-radius: var(--shape-lg);
-  background: var(--md-surface-container-low);
+#settings section {
+  margin-top: 24px;
 }
 
-.settings .switch-row + .switch-row {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--md-outline-variant);
-}
-
-.switch-row[hidden] {
-  display: none;
-}
-
-.switch-row {
-  display: flex;
-  align-items: center;
+.row {
+  --item-bg: var(--md-surface-container);
   gap: 16px;
+  min-height: 56px;
+  padding: 12px 16px;
 }
 
-.switch-text {
-  flex: 1;
+.row:has(> .button) {
+  padding: 8px 8px 8px 16px;
+}
+
+label.row-text {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   cursor: pointer;
 }
 
-.switch-label {
+.row-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 16px;
   line-height: 24px;
 }
 
-.switch-supporting {
+.row-supporting {
   color: var(--md-on-surface-variant);
 }
 
+footer {
+  display: grid;
+  gap: 4px;
+  margin-top: 24px;
+  padding: 0 4px;
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+footer p:first-child {
+  display: flex;
+  gap: 16px;
+}
+
 /* M3 switch: the handle grows when on and again while pressed. */
+
 .switch {
   appearance: none;
   flex: none;
@@ -406,21 +576,35 @@ h1 {
   border-radius: var(--shape-full);
   background: var(--md-surface-container-highest);
   cursor: pointer;
-  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+  transition: background-color var(--effects), border-color var(--effects);
 }
 
-.switch::before {
+.switch::before,
+.switch::after {
   content: "";
   position: absolute;
   top: 50%;
-  left: 6px;
+  left: 14px;
+  translate: -50% -50%;
+  transition: left var(--spatial), width var(--spatial), height var(--spatial),
+    background-color var(--effects), opacity var(--effects);
+}
+
+.switch::before {
   width: 16px;
   height: 16px;
   border-radius: var(--shape-full);
   background: var(--md-outline);
-  transform: translateY(-50%);
-  transition: left var(--fast) var(--ease), width var(--fast) var(--ease),
-    height var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+
+/* Check mark on the handle */
+.switch::after {
+  width: 16px;
+  height: 16px;
+  background: var(--md-on-primary-container);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  opacity: 0;
 }
 
 .switch:checked {
@@ -428,47 +612,112 @@ h1 {
   background: var(--md-primary);
 }
 
+.switch:checked::before,
+.switch:checked::after {
+  left: 34px;
+}
+
 .switch:checked::before {
-  left: 22px;
   width: 24px;
   height: 24px;
   background: var(--md-on-primary);
 }
 
+.switch:checked::after {
+  background: var(--md-primary);
+  opacity: 1;
+}
+
 .switch:active::before {
   width: 28px;
   height: 28px;
-  left: 2px;
 }
 
-.switch:checked:active::before {
-  left: 18px;
+/* Snackbar */
+
+.snackbar {
+  position: fixed;
+  z-index: 2;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 336px;
+  min-height: 48px;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--shape-md);
+  background: var(--md-inverse-surface);
+  color: var(--md-inverse-on-surface);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  translate: -50% 0;
+  animation: snackbar var(--spatial);
 }
 
-/* Footer */
+.snackbar span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
-footer {
-  padding: 16px 4px 0;
-  color: var(--md-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+.snackbar button {
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--md-inverse-primary);
+  font-weight: 600;
+  transition: background-color var(--effects), border-radius var(--spatial);
+}
+
+.snackbar button:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.snackbar button:active {
+  border-radius: 10px;
+}
+
+.snackbar button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -2px;
+}
+
+@keyframes snackbar {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
 /* The saved state arrives after the first paint. Without this, every switch
    would slide into place each time the popup opens. */
 body:not(.ready) .switch,
-body:not(.ready) .switch::before {
+body:not(.ready) .switch::before,
+body:not(.ready) .switch::after {
   transition: none;
+}
+
+/* High contrast mode drops the backgrounds the switch is drawn with. */
+@media (forced-colors: active) {
+  .switch {
+    appearance: auto;
+  }
+
+  .switch::before,
+  .switch::after {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
-  *::before {
+  *::before,
+  *::after {
+    animation: none !important;
     transition: none !important;
   }
-}
-
-.switch:disabled {
-  opacity: 0.38;
-  cursor: default;
 }

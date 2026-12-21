@@ -39,12 +39,24 @@ function report(): void {
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 new MutationObserver(() => {
-  clearTimeout(timer);
-  timer = setTimeout(report, 500);
+  // Don't restart a running timer: on a page that never stops changing, the
+  // report would never be sent.
+  timer ??= setTimeout(() => {
+    timer = undefined;
+    report();
+  }, 500);
 }).observe(document.documentElement, {
   subtree: true,
   childList: true,
   attributeFilter: ["rel", "href"],
+});
+
+// Going back can bring a page out of the browser's cache without running this
+// script again. The background has to hear that the tab shows it now.
+addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  reportedUrl = "";
+  report();
 });
 
 report();

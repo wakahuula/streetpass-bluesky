@@ -1,13 +1,12 @@
 @import "../src/theme.css";
 
 :root {
-  --shape-xl: 28px;
   --shape-2xl: 48px;
 }
 
 body {
   margin: 0;
-  padding: 16px 16px 48px;
+  padding: 8px 16px 48px;
   background: var(--md-surface);
   color: var(--md-on-surface);
   font: 400 16px/24px "Google Sans Flex", system-ui, sans-serif;
@@ -30,10 +29,10 @@ code {
 }
 
 h1,
-h2,
-h3 {
+h2 {
   margin: 0;
   font-weight: 600;
+  font-variation-settings: var(--rounded);
   text-wrap: balance;
 }
 
@@ -45,101 +44,73 @@ p {
 /* Hero: one large rounded container in the primary color family. */
 
 .hero {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 48px 24px;
+  gap: 64px;
+  padding: 64px;
   border-radius: var(--shape-2xl);
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
-  text-align: center;
-}
-
-.logo {
-  width: 112px;
-  height: 112px;
 }
 
 h1 {
-  margin-top: 24px;
-  font-size: clamp(36px, 7vw, 57px);
-  line-height: 1.12;
+  font-size: clamp(36px, 5.4vw, 64px);
+  line-height: 1.1;
   letter-spacing: -0.02em;
-}
-
-.lede {
-  max-width: 32ch;
-  margin-top: 12px;
-  font-size: clamp(20px, 3vw, 24px);
-  line-height: 1.33;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 12px;
-  margin-top: 32px;
+  margin-top: 40px;
 }
 
+/* Round at rest, squarer while pressed. The current browser's store gets the
+   filled button and comes first. */
 .button {
+  --button-bg: var(--md-surface);
+  --button-fg: var(--md-on-primary-container);
   display: inline-flex;
   align-items: center;
   height: 56px;
   padding: 0 28px;
-  border-radius: var(--shape-full);
-  font-size: 16px;
-  font-weight: 500;
+  border-radius: 28px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font-weight: 600;
+  font-variation-settings: var(--rounded);
   text-decoration: none;
-  transition: background-color var(--fast) var(--ease);
+  transition: background-color var(--effects), border-radius var(--spatial);
 }
 
-.button.filled {
-  background: var(--md-primary);
-  color: var(--md-on-primary);
+.button.chrome {
+  --button-bg: var(--md-primary);
+  --button-fg: var(--md-on-primary);
 }
 
-.button.filled:hover {
-  background: color-mix(in srgb, var(--md-on-primary) 8%, var(--md-primary));
+/* Only Firefox knows this property. */
+@supports (-moz-appearance: none) {
+  .button.chrome {
+    --button-bg: var(--md-surface);
+    --button-fg: var(--md-on-primary-container);
+    order: 1;
+  }
+
+  .button.firefox {
+    --button-bg: var(--md-primary);
+    --button-fg: var(--md-on-primary);
+  }
 }
 
-.button.tonal {
-  background: var(--md-surface);
-  color: var(--md-primary);
-}
-
-.button.tonal:hover {
-  background: color-mix(in srgb, var(--md-primary) 8%, var(--md-surface));
+.button:hover {
+  background: color-mix(in srgb, var(--button-fg) 8%, var(--button-bg));
 }
 
 .button:active {
-  transform: scale(0.98);
-}
-
-.version {
-  margin-top: 20px;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.version a {
-  color: inherit;
-}
-
-/* Content */
-
-main {
-  max-width: 760px;
-  margin: 0 auto;
-}
-
-.screenshot {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin: 48px auto 0;
+  background: color-mix(in srgb, var(--button-fg) 12%, var(--button-bg));
+  border-radius: 16px;
 }
 
 .screenshot img {
@@ -147,11 +118,35 @@ main {
   max-width: 100%;
   height: auto;
   border-radius: var(--shape-xl);
-  border: 1px solid var(--md-outline-variant);
+  box-shadow: 0 16px 40px rgb(0 20 70 / 0.18);
+}
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 40px;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  .actions {
+    justify-content: center;
+    margin-top: 28px;
+  }
+}
+
+/* Content */
+
+main,
+.top-nav {
+  max-width: 1080px;
+  margin: 0 auto;
 }
 
 section {
-  margin-top: 64px;
+  max-width: 840px;
+  margin: 80px auto 0;
 }
 
 h2 {
@@ -159,58 +154,72 @@ h2 {
   line-height: 40px;
 }
 
-section > p {
-  margin-top: 12px;
-  color: var(--md-on-surface-variant);
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.card {
-  padding: 24px;
-  border-radius: var(--shape-xl);
-  background: var(--md-surface-container-low);
-}
-
-h3 {
-  font-size: 20px;
-  line-height: 28px;
-}
-
-.card p {
-  margin-top: 8px;
-  color: var(--md-on-surface-variant);
-}
-
-.privacy {
+/* Items share one container with large outer and small inner corners. */
+.rows {
   display: grid;
   gap: 2px;
   margin: 24px 0 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--shape-xl);
-  overflow: hidden;
 }
 
-.privacy li {
-  padding: 16px 24px;
-  background: var(--md-surface-container-low);
+.rows > * {
+  padding: 20px 24px;
+  border-radius: var(--shape-xs);
+  background: var(--md-surface-container);
 }
 
-section > .more {
+.rows > :first-child {
+  border-top-left-radius: var(--shape-xl);
+  border-top-right-radius: var(--shape-xl);
+}
+
+.rows > :last-child {
+  border-bottom-left-radius: var(--shape-xl);
+  border-bottom-right-radius: var(--shape-xl);
+}
+
+dl.rows > div {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 4px 24px;
+}
+
+dt {
+  font-size: 18px;
+  font-weight: 600;
+  font-variation-settings: var(--rounded);
+}
+
+dd {
+  margin: 0;
+  color: var(--md-on-surface-variant);
+  text-wrap: pretty;
+}
+
+@media (max-width: 640px) {
+  dl.rows > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.more {
   margin-top: 16px;
+  padding-left: 24px;
 }
 
-/* Privacy policy page */
+/* Top bar and privacy policy page */
 
 .top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+}
+
+.top-nav.narrow {
   max-width: 680px;
-  margin: 0 auto;
 }
 
 .home {

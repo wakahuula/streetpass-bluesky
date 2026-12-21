@@ -1,5 +1,5 @@
-// The extension icon: two hands in a high five, white on a cookie in the
-// brand color. Built as SVG, rendered to PNG at build time.
+// The extension icon: two hands in a high five on a cookie in the brand color.
+// Built as SVG, rendered to PNG at build time.
 
 import { Resvg } from "@resvg/resvg-js";
 import { cookiePoints } from "./shape.ts";
@@ -8,44 +8,52 @@ export const BRAND = "#446ccf";
 // Toolbar icon while the current page shows nobody.
 export const INACTIVE = "#7d808e";
 
-const FINGER = 6.4;
-const THUMB = 7.4;
+// The hand behind is tinted, so the two stay apart at small sizes.
+const TINT: Record<string, string> = { [BRAND]: "#b9caff", [INACTIVE]: "#d3d5de" };
 
-// One open hand, palm towards the viewer, thumb on the left.
-// Wrist at (0, 0), fingers pointing up. `grow` widens every part, which the
-// second hand uses to cut a gap where the two hands meet.
-function hand(fill: string, grow = 0): string {
-  const finger = (x1: number, y1: number, x2: number, y2: number) =>
-    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${fill}" stroke-width="${FINGER + grow}" stroke-linecap="round"/>`;
-  const outline = grow > 0 ? ` stroke="${fill}" stroke-width="${grow}" stroke-linejoin="round"` : "";
+const FINGER = 6.6;
+
+function line(x1: number, y1: number, x2: number, y2: number, width: number, color: string): string {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+}
+
+// One open hand with its forearm, thumb on the left, fingers pointing up.
+// `grow` widens every part, which cuts a gap around the hand in front.
+function hand(color: string, grow = 0): string {
+  const width = FINGER + grow;
   return [
-    `<rect x="-14" y="-32" width="28" height="30" rx="9" fill="${fill}"${outline}/>`,
-    `<rect x="-10" y="-8" width="20" height="22" rx="3" fill="${fill}"${outline}/>`,
-    finger(-10.5, -28, -13, -51), // index
-    finger(-3.5, -30, -4.5, -57), // middle
-    finger(3.5, -30, 4.5, -54), // ring
-    finger(10.5, -27, 13, -46), // pinky
-    `<polyline points="-11,-12 -20,-22 -24.5,-32" fill="none" stroke="${fill}" stroke-width="${THUMB + grow}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    line(-10.5, -14, -13, -31, width, color), // index
+    line(-3.5, -16, -4.3, -37, width, color), // middle
+    line(3.5, -16, 4.3, -36, width, color), // ring
+    line(10.5, -14, 12.5, -29, width, color), // pinky
+    `<path d="M-13.8 -15H13.8V-4C13.8 6 9.5 8 9.5 18V60H-9.5V18C-9.5 8 -13.8 6 -13.8 -4Z" fill="${color}" stroke="${color}" stroke-width="${grow}" stroke-linejoin="round"/>`,
+    `<path d="M-9 4Q-18.5 -2 -21.5 -13" fill="none" stroke="${color}" stroke-width="${width + 1}" stroke-linecap="round"/>`,
   ].join("");
 }
 
-export function iconSvg(color = BRAND): string {
+// `small` is for 32px and below: larger hands, without the lines above them.
+export function iconSvg(color = BRAND, small = false): string {
   const cookie = cookiePoints();
-  const [scale, tilt, offset, wrist] = [0.86, 22, 23, 80];
-  const left = `translate(${50 - offset} ${wrist}) rotate(${tilt}) scale(${scale})`;
-  const right = `translate(${50 + offset} ${wrist}) rotate(${-tilt}) scale(${-scale} ${scale})`;
+  const [scale, offset, wrist] = small ? [1.18, 16, 66] : [1, 14.5, 66];
+  const left = `translate(${50 - offset} ${wrist}) rotate(18) scale(${scale})`;
+  const right = `translate(${50 + offset} ${wrist}) rotate(-18) scale(${-scale} ${scale})`;
+  const clap = [line(50, 9, 50, 15, 4.5, "#fff"), line(35, 12, 38, 17.5, 4.5, "#fff"), line(65, 12, 62, 17.5, 4.5, "#fff")];
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">`,
-    `<clipPath id="cookie"><polygon points="${cookie}"/></clipPath>`,
+    // Slightly smaller than the cookie, so a rim stays where the arms end.
+    `<clipPath id="cookie"><polygon points="${cookie}" transform="translate(50 50) scale(0.92) translate(-50 -50)"/></clipPath>`,
     `<polygon points="${cookie}" fill="${color}"/>`,
     `<g clip-path="url(#cookie)">`,
+    `<g transform="${right}">${hand(TINT[color] ?? "#fff")}</g>`,
+    `<g transform="${left}">${hand(color, 6)}</g>`,
     `<g transform="${left}">${hand("#fff")}</g>`,
-    `<g transform="${right}">${hand(color, 5)}</g>`,
-    `<g transform="${right}">${hand("#fff")}</g>`,
-    `</g></svg>\n`,
+    `</g>`,
+    ...(small ? [] : clap),
+    `</svg>\n`,
   ].join("");
 }
 
 export function iconPng(size: number, color = BRAND): Buffer {
-  return new Resvg(iconSvg(color), { fitTo: { mode: "width", value: size } }).render().asPng();
+  const svg = iconSvg(color, size <= 32);
+  return new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
 }

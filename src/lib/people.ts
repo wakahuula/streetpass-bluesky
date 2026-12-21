@@ -68,13 +68,43 @@ export function sortedPeople(people: People): Person[] {
   return Object.values(people).sort((a, b) => b.foundAt - a.foundAt);
 }
 
+// Bluesky reports this in place of a handle that no longer resolves.
+export const INVALID_HANDLE = "handle.invalid";
+
 export function profileUrl(person: Pick<Person, "did" | "handle">): string {
-  const actor = person.handle === "handle.invalid" ? person.did : person.handle;
+  const actor = person.handle === INVALID_HANDLE ? person.did : person.handle;
   return `https://bsky.app/profile/${actor}`;
 }
 
-// Groups shown in the popup, in this order. People on the current page are
-// listed there only, not again under the day they were first found.
+export function displayName(person: Pick<Person, "displayName" | "handle">): string {
+  const name = person.displayName?.trim();
+  if (name) return name;
+  return person.handle === INVALID_HANDLE ? "Unknown name" : person.handle;
+}
+
+// The letter shown without a profile picture. Skips emoji and punctuation, and
+// keeps characters outside the basic plane whole.
+export function initial(name: string): string {
+  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
+}
+
+// The list shows pictures at 48px, so the small version of each is enough.
+export function thumbnail(avatar: string): string {
+  return avatar.replace("/img/avatar/plain/", "/img/avatar_thumbnail/plain/");
+}
+
+// Badge text on the toolbar icon, which has room for about three characters.
+export function badgeText(unseen: number): string {
+  if (unseen <= 0) return "";
+  return unseen > 99 ? "99+" : String(unseen);
+}
+
+export function peopleOnPage(people: People, dids: readonly string[]): Person[] {
+  return sortedPeople(people).filter((p) => dids.includes(p.did));
+}
+
+// Groups shown in the popup, in this order. People on the current page have
+// their own place there, so they are left out here.
 export type Group = { title: string; people: Person[] };
 
 export function matchesQuery(person: Person, query: string): boolean {
@@ -96,20 +126,13 @@ export function groupPeople(
   const here = new Set(onPage);
 
   const groups: Group[] = [
-    { title: "On this page", people: [] },
     { title: "Today", people: [] },
     { title: "This week", people: [] },
     { title: "Earlier", people: [] },
   ];
   for (const person of sortedPeople(people)) {
-    if (!matchesQuery(person, query)) continue;
-    const index = here.has(person.did)
-      ? 0
-      : person.foundAt >= startOfToday
-        ? 1
-        : person.foundAt >= weekAgo
-          ? 2
-          : 3;
+    if (here.has(person.did) || !matchesQuery(person, query)) continue;
+    const index = person.foundAt >= startOfToday ? 0 : person.foundAt >= weekAgo ? 1 : 2;
     groups[index]!.people.push(person);
   }
   return groups.filter((g) => g.people.length > 0);

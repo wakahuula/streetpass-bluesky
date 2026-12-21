@@ -26,4 +26,4 @@ for (const page of ["index.html", "privacy.html"]) {
 for (const file of ["popup-light.png", "popup-dark.png"]) copyFileSync(`site/${file}`, `${out}/${file}`);
 writeFileSync(`${out}/logo.svg`, iconSvg());
 writeFileSync(`${out}/apple-touch-icon.png`, iconPng(180));
-writeFileSync(`${out}/og.png`, iconPng(512));
+copyFileSync("store/promo-marquee.jpg", `${out}/og.jpg`);

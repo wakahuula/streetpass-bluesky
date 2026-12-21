@@ -8,8 +8,23 @@
   font-style: normal;
   font-weight: 100 1000;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2")
+  src: url("../node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-rond-normal.woff2")
     format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Names like "Łukasz" or "Ağaoğlu". Loaded only when one is on screen. */
+@font-face {
+  font-family: "Google Sans Flex";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-ext-rond-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
 }
 
 :root {
@@ -31,15 +46,25 @@
   --md-outline-variant: #c3c6d6;
   --md-error: #ba1a1a;
   --md-surface-container-high: #e6e7f5;
+  --md-inverse-surface: #2d303a;
+  --md-inverse-on-surface: #eff0fd;
+  --md-inverse-primary: #b3c5ff;
 
   /* Shape scale. Expressive lists group items into one container with large
      outer corners and small inner ones. */
   --shape-xs: 4px;
+  --shape-md: 12px;
   --shape-lg: 20px;
+  --shape-xl: 28px;
   --shape-full: 999px;
 
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --fast: 150ms;
+  /* Expressive motion. Shapes and positions overshoot a little (spatial),
+     colors and opacity don't (effects). */
+  --spatial: 350ms cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
+
+  /* The font's rounded terminals, for titles and buttons. */
+  --rounded: "ROND" 100;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -60,6 +85,9 @@
     --md-outline-variant: #434654;
     --md-error: #ffb4ab;
     --md-surface-container-high: #272a34;
+    --md-inverse-surface: #e0e2ef;
+    --md-inverse-on-surface: #2d303a;
+    --md-inverse-primary: #003fa4;
   }
 }
 
@@ -67,5 +95,14 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
 }
 

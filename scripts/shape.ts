@@ -11,7 +11,8 @@ export function cookiePoints(): string {
   for (let i = 0; i < steps; i++) {
     const t = (i / steps) * 2 * Math.PI;
     const r = (50 * (1 + DEPTH * Math.cos(SCALLOPS * t))) / (1 + DEPTH);
-    points.push(`${(50 + r * Math.cos(t)).toFixed(2)},${(50 + r * Math.sin(t)).toFixed(2)}`);
+    // Starts at the top, so the shape is symmetrical left to right.
+    points.push(`${(50 + r * Math.sin(t)).toFixed(2)},${(50 - r * Math.cos(t)).toFixed(2)}`);
   }
   return points.join(" ");
 }

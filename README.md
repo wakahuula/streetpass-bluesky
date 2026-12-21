@@ -19,7 +19,7 @@ Inspired by [streetpass.social](https://streetpass.social), which does the same 
    or `at://` links add the profile as unverified, because any page can link to any profile.
    If the profile's handle matches the page's domain, it counts as verified.
 3. **DNS, opt-in.** Most custom handles are set as a DNS TXT record (`_atproto.<domain>`), not
-   in the well-known file. Turning on "Look up handles in DNS" in the popup asks Cloudflare's
+   in the well-known file. Turning on "Look up handles in DNS" in the settings asks Cloudflare's
    DNS-over-HTTPS resolver for that record, which sends the domain of every site you visit to
    Cloudflare.
 
@@ -38,17 +38,20 @@ The full privacy policy is at <https://wakahuula.github.io/streetpass-bluesky/pr
 ## In the popup
 
 <p>
-  <img src="store/screenshot-1.jpg" width="49%" alt="Light popup with one person on the current page and two found today">
-  <img src="store/screenshot-2.jpg" width="49%" alt="Dark popup with the switches for pausing and DNS lookup">
+  <img src="store/screenshot-1.jpg" width="49%" alt="Light popup with one person on the current site and three found earlier">
+  <img src="store/screenshot-2.jpg" width="49%" alt="The same popup in dark colors">
 </p>
 
 - The toolbar icon turns blue while the current page shows someone, and that person is listed
-  under "On this page". The badge counts people found since you last opened the popup.
-- Search filters by name, handle or site. The rest of the list is grouped into today, this
-  week and earlier.
-- "Look for people" pauses the extension. "Look on example.com" excludes the current site and
-  its subdomains.
-- "Clear all" empties the list after a second click.
+  below the site's name at the top. The badge counts people found since you last opened the
+  popup, and the list marks them as new.
+- The switch next to the site's name excludes the site and its subdomains. The settings list
+  every excluded site and can turn it back on.
+- From six people on, a search field filters by name, handle or site. The rest of the list is
+  grouped into today, this week and earlier.
+- Removing someone can be undone for eight seconds.
+- The settings hold the switches for pausing and DNS lookup, and "Clear list", which asks for a
+  second click and can be undone too.
 
 Settings, including the excluded sites, stay in local storage on this device. They are not
 synced through your browser account.

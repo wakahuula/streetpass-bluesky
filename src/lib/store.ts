@@ -10,14 +10,22 @@ export type Settings = {
   excluded: string[];
 };
 
-// People the page in each tab shows, keyed by tab id. Session storage only.
-export type TabPeople = Record<string, { url: string; dids: string[] }>;
+// What is known about the page in one tab: the profiles it links to, who was
+// found, and whether the lookups are finished.
+export type TabPage = { url: string; actors: string[]; dids: string[]; done: boolean };
+
+// Keyed by tab id. Session storage only.
+export type TabPeople = Record<string, TabPage>;
 
 export type Message =
   // Sent by the content script. The page URL comes from the sender, not the message.
   | { type: "page"; actors: string[] }
   | { type: "remove"; did: string }
   | { type: "clear" }
+  // Undoes "remove" and "clear".
+  | { type: "restore"; people: People }
+  // Looks at the page in this tab again, after a setting changed.
+  | { type: "recheck"; tabId: number }
   | { type: "opened" };
 
 export async function getPeople(): Promise<People> {

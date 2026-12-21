@@ -8,17 +8,22 @@ const APPVIEW = "https://public.api.bsky.app/xrpc";
 const DOH = "https://cloudflare-dns.com/dns-query";
 const TIMEOUT_MS = 5000;
 
-async function get(url: string, headers?: Record<string, string>): Promise<Response | null> {
-  try {
-    const response = await fetch(url, {
-      credentials: "omit",
-      headers,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    return response.ok ? response : null;
-  } catch {
-    return null;
+function request(url: string, headers?: Record<string, string>): Promise<Response> {
+  return fetch(url, {
+    credentials: "omit",
+    headers,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+}
+
+// Null means the API answered "no such thing". No answer at all (offline,
+// timeout, rate limit, server error) throws, so callers can try again later.
+async function askApi(url: string, headers?: Record<string, string>): Promise<Response | null> {
+  const response = await request(url, headers);
+  if (response.status === 429 || response.status >= 500) {
+    throw new Error(`${new URL(url).host} answered with status ${response.status}`);
   }
+  return response.ok ? response : null;
 }
 
 type ApiProfile = { did: string; handle: string; displayName?: string; avatar?: string };
@@ -33,7 +38,7 @@ function toProfile(p: ApiProfile): Profile {
 }
 
 export async function getProfile(actor: string): Promise<Profile | null> {
-  const response = await get(
+  const response = await askApi(
     `${APPVIEW}/app.bsky.actor.getProfile?actor=${encodeURIComponent(actor)}`,
   );
   if (!response) return null;
@@ -48,7 +53,8 @@ export async function getProfiles(dids: string[]): Promise<Profile[]> {
       .slice(i, i + 25)
       .map((did) => `actors=${encodeURIComponent(did)}`)
       .join("&");
-    const response = await get(`${APPVIEW}/app.bsky.actor.getProfiles?${query}`);
+    // Keep what earlier calls returned. The rest is tried again next time.
+    const response = await askApi(`${APPVIEW}/app.bsky.actor.getProfiles?${query}`).catch(() => null);
     if (!response) continue;
     const body = (await response.json()) as { profiles?: ApiProfile[] };
     profiles.push(...(body.profiles ?? []).map(toProfile));
@@ -58,8 +64,8 @@ export async function getProfiles(dids: string[]): Promise<Profile[]> {
 
 // Asks the site itself. The user is already on this site, so nothing new leaks.
 export async function resolveViaWellKnown(host: string): Promise<string | null> {
-  const response = await get(`https://${host}/.well-known/atproto-did`);
-  if (!response) return null;
+  const response = await request(`https://${host}/.well-known/atproto-did`);
+  if (!response.ok) return null;
   // A redirect to another host doesn't count as that host's answer.
   if (new URL(response.url).hostname !== host) return null;
   const body = await response.text();
@@ -69,7 +75,7 @@ export async function resolveViaWellKnown(host: string): Promise<string | null> 
 
 // Opt-in: sends the hostname to Cloudflare's resolver.
 export async function resolveViaDns(host: string): Promise<string | null> {
-  const response = await get(
+  const response = await askApi(
     `${DOH}?name=${encodeURIComponent(`_atproto.${host}`)}&type=TXT`,
     { accept: "application/dns-json" },
   );

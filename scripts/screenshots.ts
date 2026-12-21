@@ -21,7 +21,8 @@ const mira = person("Mira Lindqvist", "mira.example", "mira.example", true, 60_0
 const people: People = {
   [mira.did]: mira,
   "did:plc:jonas": person("Jonas Okafor", "jonas.example", "jonas.example", true, 2 * 3_600_000),
-  "did:plc:sam": person("Sam Teller", "sam.example", "journal.example", false, 5 * 3_600_000),
+  "did:plc:sam": person("Sam Teller", "sam.example", "journal.example", false, 30 * 3_600_000),
+  "did:plc:priya": person("Priya Raman", "priya.example", "priya.example", true, 50 * 3_600_000),
 };
 
 const context = await chromium.launchPersistentContext("", {
@@ -49,22 +50,33 @@ try {
   );
   await worker.evaluate((p) => chrome.storage.local.set({ people: p, dnsLookup: false }), people);
 
-  // Opened as a tab, the popup sees itself as the active tab. Telling the
-  // background that this tab shows Mira puts her under "On this page".
+  // Opened as a tab, the popup would see itself as the active tab. Hand it
+  // Mira's site instead, and a finished lookup that found her there.
   const page = await context.newPage();
-  await page.goto(`chrome-extension://${id}/popup.html`);
-  const tabId = await page.evaluate(async () => (await chrome.tabs.getCurrent())?.id);
+  await page.addInitScript(() => {
+    chrome.tabs.query = (async () => [{ id: 1, url: "https://mira.example/" }]) as never;
+  });
   await worker.evaluate(
-    ([tab, did]) => chrome.storage.session.set({ tabs: { [String(tab)]: { url: "https://mira.example/", dids: [did] } } }),
-    [tabId, mira.did] as const,
+    (did) =>
+      chrome.storage.session.set({
+        tabs: { 1: { url: "https://mira.example/", actors: [], dids: [did], done: true } },
+      }),
+    mira.did,
   );
+  await page.goto(`chrome-extension://${id}/popup.html`);
 
   let height = 0;
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.reload();
     await page.waitForSelector(".person");
-    height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(document.getAnimations().map((a) => a.finished));
+    });
+    // The popup is as tall as its content, not as tall as this window.
+    height = await page.evaluate(() => Math.ceil(document.body.getBoundingClientRect().height));
+    await page.setViewportSize({ width: 360, height });
     await page.screenshot({ path: `site/popup-${scheme}.png`, fullPage: true });
     console.log(`site/popup-${scheme}.png  360x${height}`);
   }

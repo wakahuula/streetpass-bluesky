@@ -1,7 +1,17 @@
 import { ext } from "./lib/ext.ts";
 import { getProfile, getProfiles, resolveViaDns, resolveViaWellKnown } from "./lib/bluesky.ts";
 import { handleCandidate, isDid, isExcluded, isHandle, siteOf } from "./lib/detect.ts";
-import { addPerson, refreshPeople, withDomainsOnly, type People, type Profile } from "./lib/people.ts";
+import {
+  addPerson,
+  badgeText,
+  displayName,
+  INVALID_HANDLE,
+  peopleOnPage,
+  refreshPeople,
+  withDomainsOnly,
+  type People,
+  type Profile,
+} from "./lib/people.ts";
 import {
   getPeople,
   getSettings,
@@ -9,9 +19,13 @@ import {
   getUnseen,
   type Message,
   type Settings,
+  type TabPage,
 } from "./lib/store.ts";
 
+const NAME = "StreetPass for Bluesky";
 const RECHECK_MS = 24 * 60 * 60 * 1000;
+// After a lookup that got no answer.
+const RETRY_MS = 5 * 60 * 1000;
 const REFRESH_MS = 60 * 60 * 1000;
 const MAX_ACTORS_PER_PAGE = 10;
 const BADGE_COLOR = "#446ccf";
@@ -37,47 +51,74 @@ function serialized<T>(task: () => Promise<T>): Promise<T> {
 // `did` is the person found, or null. Kept in session storage, which the
 // browser clears on restart, so the extension never writes browsing history
 // to disk.
-type Check = { at: number; did: string | null };
+type Check = { until: number; did: string | null };
 
-// Returns the cached result while it's fresh. Otherwise reserves the key, so
-// a second tab on the same site doesn't start the same lookup, and returns null.
-async function claim(key: string, now: number): Promise<Check | null> {
-  return serialized(async () => {
-    const { checked = {} } = (await ext.storage.session.get("checked")) as {
-      checked?: Record<string, Check>;
-    };
-    const cached = checked[key];
-    if (cached && now - cached.at < RECHECK_MS) return cached;
+async function getChecked(): Promise<Record<string, Check>> {
+  const { checked = {} } = (await ext.storage.session.get("checked")) as {
+    checked?: Record<string, Check>;
+  };
+  return checked;
+}
 
+async function remember(key: string, did: string | null, ttl: number): Promise<void> {
+  await serialized(async () => {
+    const now = Date.now();
+    const checked = await getChecked();
     for (const [k, c] of Object.entries(checked)) {
-      if (now - c.at >= RECHECK_MS) delete checked[k];
+      if (c.until <= now) delete checked[k];
     }
-    checked[key] = { at: now, did: null };
+    checked[key] = { until: now + ttl, did };
     await ext.storage.session.set({ checked });
-    return null;
   });
 }
 
-async function remember(key: string, did: string | null): Promise<void> {
-  await serialized(async () => {
-    const { checked = {} } = (await ext.storage.session.get("checked")) as {
-      checked?: Record<string, Check>;
-    };
-    checked[key] = { at: Date.now(), did };
-    await ext.storage.session.set({ checked });
-  });
+// Lookups under way. A second page asking for the same thing waits for the
+// first one's answer.
+const running = new Map<string, Promise<string | null>>();
+
+function lookUp(key: string, find: () => Promise<string | null>): Promise<string | null> {
+  const existing = running.get(key);
+  if (existing) return existing;
+
+  const task = (async () => {
+    const cached = (await getChecked())[key];
+    if (cached && Date.now() < cached.until) return cached.did;
+    try {
+      const did = await find();
+      await remember(key, did, RECHECK_MS);
+      return did;
+    } catch {
+      // Offline, timed out or rate limited: that says nothing about the site.
+      await remember(key, null, RETRY_MS);
+      return null;
+    }
+  })().finally(() => running.delete(key));
+  running.set(key, task);
+  return task;
 }
 
 async function updateBadge(unseen: number): Promise<void> {
   await ext.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
-  await ext.action.setBadgeText({ text: unseen > 0 ? String(unseen) : "" });
+  await ext.action.setBadgeText({ text: badgeText(unseen) });
 }
 
-async function setTabIcon(tabId: number, active: boolean): Promise<void> {
+// Icon and tooltip of one tab, from who its page shows and who is still listed.
+async function updateTab(tabId: number, dids: string[], people: People): Promise<void> {
+  const here = peopleOnPage(people, dids);
+  const [first] = here;
+  const title = !first
+    ? NAME
+    : `${NAME}: ${here.length === 1 ? displayName(first) : `${here.length} people`} on this page`;
   // The tab may have closed in the meantime.
-  await ext.action
-    .setIcon({ tabId, path: active ? ICON_ACTIVE : ICON_INACTIVE })
-    .catch(() => {});
+  await Promise.all([
+    ext.action.setIcon({ tabId, path: first ? ICON_ACTIVE : ICON_INACTIVE }),
+    ext.action.setTitle({ tabId, title }),
+  ]).catch(() => {});
+}
+
+async function updateAllTabs(people: People): Promise<void> {
+  const tabs = await getTabPeople();
+  await Promise.all(Object.entries(tabs).map(([id, tab]) => updateTab(Number(id), tab.dids, people)));
 }
 
 async function save(profile: Profile, foundOn: string, verified: boolean): Promise<void> {
@@ -89,86 +130,112 @@ async function save(profile: Profile, foundOn: string, verified: boolean): Promi
   });
 }
 
-// A new page in the tab starts with nobody on it.
-async function startPage(tabId: number, url: string): Promise<void> {
-  await serialized(async () => {
-    const tabs = await getTabPeople();
-    if (tabs[tabId]?.url === url) return;
-    tabs[tabId] = { url, dids: [] };
-    await ext.storage.session.set({ tabs });
-    await setTabIcon(tabId, false);
-  });
-}
-
-async function markOnPage(tabId: number, url: string, did: string): Promise<void> {
+// Records which page the tab is on. A new page starts with nobody on it; the
+// same page may report more links later.
+async function startPage(tabId: number, url: string, actors: string[]): Promise<void> {
   await serialized(async () => {
     const tabs = await getTabPeople();
     const tab = tabs[tabId];
-    // Skip if the tab moved on, or the person was removed from the list.
-    if (!tab || tab.url !== url || !(await getPeople())[did]) return;
-    if (!tab.dids.includes(did)) tab.dids.push(did);
+    if (tab?.url === url) {
+      tab.actors = [...new Set([...tab.actors, ...actors])].slice(0, MAX_ACTORS_PER_PAGE);
+      tab.done = false;
+    } else {
+      tabs[tabId] = { url, actors: actors.slice(0, MAX_ACTORS_PER_PAGE), dids: [], done: false };
+      await updateTab(tabId, [], {});
+    }
     await ext.storage.session.set({ tabs });
-    await setTabIcon(tabId, true);
+  });
+}
+
+// Changes the tab's entry, unless the tab has moved on to another page.
+async function updatePage(tabId: number, url: string, change: (tab: TabPage) => void): Promise<void> {
+  await serialized(async () => {
+    const tabs = await getTabPeople();
+    const tab = tabs[tabId];
+    if (tab?.url !== url) return;
+    change(tab);
+    await ext.storage.session.set({ tabs });
+    await updateTab(tabId, tab.dids, await getPeople());
   });
 }
 
 // Method 2 (and 3 when enabled): is this page's domain someone's handle?
-async function checkHost(host: string, dnsLookup: boolean, site: string): Promise<string | null> {
-  const key = `host:${host}`;
-  const cached = await claim(key, Date.now());
-  if (cached) return cached.did;
+function checkHost(host: string, dnsLookup: boolean, site: string): Promise<string | null> {
+  return lookUp(`host:${host}`, async () => {
+    let did: string | null = null;
+    let failure: unknown;
+    try {
+      did = await resolveViaWellKnown(host);
+    } catch (error) {
+      // The file may be unreachable while the DNS record is fine.
+      failure = error;
+    }
+    if (!did && dnsLookup) did = await resolveViaDns(host);
+    if (!did && failure) throw failure;
 
-  let did = await resolveViaWellKnown(host);
-  if (!did && dnsLookup) did = await resolveViaDns(host);
-
-  // The AppView only reports a handle after checking that the DID claims it
-  // back, so a match here is a two-way verification.
-  const profile = did ? await getProfile(did) : null;
-  const found = profile?.handle === host ? profile : null;
-  if (found) await save(found, site, true);
-  await remember(key, found?.did ?? null);
-  return found?.did ?? null;
+    // The AppView only reports a handle after checking that the DID claims it
+    // back, so a match here is a two-way verification.
+    const profile = did ? await getProfile(did) : null;
+    if (profile?.handle !== host) return null;
+    await save(profile, site, true);
+    return profile.did;
+  });
 }
 
 // Method 1: a rel="me" link to a Bluesky profile.
-async function checkActor(actor: string, host: string | null, site: string): Promise<string | null> {
-  const key = `actor:${actor}`;
-  const cached = await claim(key, Date.now());
-  if (cached) return cached.did;
-
-  const profile = await getProfile(actor);
-  const found = profile && profile.handle !== "handle.invalid" ? profile : null;
-  if (found) await save(found, site, found.handle === host);
-  await remember(key, found?.did ?? null);
-  return found?.did ?? null;
+function checkActor(actor: string, host: string | null, site: string): Promise<string | null> {
+  return lookUp(`actor:${actor}`, async () => {
+    const profile = await getProfile(actor);
+    if (!profile || profile.handle === INVALID_HANDLE) return null;
+    await save(profile, site, profile.handle === host);
+    return profile.did;
+  });
 }
 
 function isChecked(site: string | null, settings: Settings): site is string {
   return site !== null && !settings.paused && !isExcluded(site, settings.excluded);
 }
 
-async function onPage(tabId: number, pageUrl: string, actors: string[]): Promise<void> {
-  await startPage(tabId, pageUrl);
-  const settings = await getSettings();
-  // Only the domain is stored with a person, never the full page URL.
-  const site = siteOf(pageUrl);
-  if (!isChecked(site, settings)) return;
+async function checkPage(tabId: number, pageUrl: string, actors: string[]): Promise<void> {
+  await startPage(tabId, pageUrl, actors);
+  try {
+    const settings = await getSettings();
+    // Only the domain is stored with a person, never the full page URL.
+    const site = siteOf(pageUrl);
+    if (!isChecked(site, settings)) return;
 
-  const host = handleCandidate(pageUrl);
-  const lookups: Promise<string | null>[] = [];
-  if (host) lookups.push(checkHost(host, settings.dnsLookup, site));
+    const host = handleCandidate(pageUrl);
+    const lookups = actors
+      .slice(0, MAX_ACTORS_PER_PAGE)
+      .map((actor) => checkActor(actor, host, site));
+    if (host) lookups.push(checkHost(host, settings.dnsLookup, site));
 
-  const valid = actors.filter((a) => isDid(a) || isHandle(a));
-  for (const actor of [...new Set(valid)].slice(0, MAX_ACTORS_PER_PAGE)) {
-    lookups.push(checkActor(actor, host, site));
+    await Promise.all(
+      lookups.map(async (lookup) => {
+        const did = await lookup;
+        if (!did) return;
+        await updatePage(tabId, pageUrl, (tab) => {
+          if (!tab.dids.includes(did)) tab.dids.push(did);
+        });
+      }),
+    );
+  } finally {
+    await updatePage(tabId, pageUrl, (tab) => {
+      tab.done = true;
+    });
   }
+}
 
-  await Promise.all(
-    lookups.map(async (lookup) => {
-      const did = await lookup;
-      if (did) await markOnPage(tabId, pageUrl, did);
-    }),
-  );
+async function onPage(tabId: number, pageUrl: string, actors: unknown[]): Promise<void> {
+  const valid = actors.filter((a): a is string => typeof a === "string" && (isDid(a) || isHandle(a)));
+  await checkPage(tabId, pageUrl, [...new Set(valid)]);
+}
+
+// The popup asks for this after a site or a lookup method was turned on, so the
+// open page doesn't need a reload.
+async function onRecheck(tabId: number): Promise<void> {
+  const tab = (await getTabPeople())[tabId];
+  if (tab) await checkPage(tabId, tab.url, tab.actors);
 }
 
 async function onOpened(): Promise<void> {
@@ -195,18 +262,27 @@ async function onRemove(did: string): Promise<void> {
     const people: People = { ...(await getPeople()) };
     delete people[did];
     await ext.storage.local.set({ people });
+    await updateAllTabs(people);
   });
 }
 
-// Starts over: the list, the badge, which tabs show whom, and the lookup
-// cache, so people turn up again on the next visit.
+// Starts over: the list, the badge and the lookup cache, so people turn up
+// again on the next visit.
 async function onClear(): Promise<void> {
   await serialized(async () => {
-    const tabs = await getTabPeople();
     await ext.storage.local.set({ people: {}, unseen: 0 });
-    await ext.storage.session.remove(["checked", "tabs"]);
+    await ext.storage.session.remove("checked");
     await updateBadge(0);
-    await Promise.all(Object.keys(tabs).map((id) => setTabIcon(Number(id), false)));
+    await updateAllTabs({});
+  });
+}
+
+// Anyone found again since the removal keeps the newer entry.
+async function onRestore(removed: People): Promise<void> {
+  await serialized(async () => {
+    const people = { ...removed, ...(await getPeople()) };
+    await ext.storage.local.set({ people });
+    await updateAllTabs(people);
   });
 }
 
@@ -218,7 +294,7 @@ async function onSettingsChanged(): Promise<void> {
     for (const [id, tab] of Object.entries(tabs)) {
       if (isChecked(siteOf(tab.url), settings)) continue;
       tab.dids = [];
-      await setTabIcon(Number(id), false);
+      await updateTab(Number(id), [], {});
     }
     await ext.storage.session.set({ tabs });
   });
@@ -241,6 +317,10 @@ ext.runtime.onMessage.addListener((message: Message, sender) => {
     task = onRemove(message.did);
   } else if (message.type === "clear" && fromPopup) {
     task = onClear();
+  } else if (message.type === "restore" && fromPopup) {
+    task = onRestore(message.people);
+  } else if (message.type === "recheck" && fromPopup) {
+    task = onRecheck(message.tabId);
   }
   task?.catch((error: unknown) => console.error(error));
 });

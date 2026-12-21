@@ -5,7 +5,7 @@
 
 import * as esbuild from "esbuild";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { INACTIVE, iconPng } from "./scripts/icons.ts";
+import { INACTIVE, iconPng, iconSvg } from "./scripts/icons.ts";
 import { cookieSvg } from "./scripts/shape.ts";
 
 const TARGETS = ["chrome", "firefox"] as const;
@@ -56,6 +56,7 @@ async function build(target: Target): Promise<void> {
     writeFileSync(`${out}/manifest.json`, JSON.stringify(manifestFor(target), null, 2));
     copyFileSync("src/popup/popup.html", `${out}/popup.html`);
     writeFileSync(`${out}/cookie.svg`, cookieSvg());
+    writeFileSync(`${out}/logo.svg`, iconSvg());
   };
 
   const options: esbuild.BuildOptions = {

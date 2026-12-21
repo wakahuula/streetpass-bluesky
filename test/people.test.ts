@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addPerson,
+  badgeText,
+  displayName,
   groupPeople,
+  initial,
+  peopleOnPage,
   profileUrl,
   refreshPeople,
   sortedPeople,
+  thumbnail,
   withDomainsOnly,
   type People,
 } from "../src/lib/people.ts";
@@ -63,7 +68,7 @@ test("profileUrl falls back to the DID for invalid handles", () => {
   );
 });
 
-test("groupPeople sorts people into page, today, week and earlier", () => {
+test("groupPeople sorts people into today, week and earlier, without those on the page", () => {
   const now = new Date(2026, 10, 19, 12).getTime();
   const day = 24 * 60 * 60 * 1000;
   const person = (did: string, foundAt: number) => ({
@@ -79,7 +84,6 @@ test("groupPeople sorts people into page, today, week and earlier", () => {
   assert.deepEqual(
     groups.map((g) => [g.title, g.people.map((p) => p.did)]),
     [
-      ["On this page", ["here"]],
       ["Today", ["today"]],
       ["This week", ["week"]],
       ["Earlier", ["old"]],
@@ -100,4 +104,33 @@ test("withDomainsOnly cuts stored page URLs down to the domain", () => {
   // Already a domain: unchanged.
   const clean = addPerson({}, alice, "blog.example", false, 1).people;
   assert.equal(withDomainsOnly(clean)[alice.did]?.foundOn, "blog.example");
+});
+
+test("peopleOnPage skips people who were removed from the list", () => {
+  const people = addPerson({}, alice, "alice.com", true, 1).people;
+  assert.deepEqual(peopleOnPage(people, ["did:plc:gone", alice.did]).map((p) => p.did), [alice.did]);
+});
+
+test("displayName falls back to the handle, but not to an invalid one", () => {
+  assert.equal(displayName(alice), "Alice");
+  assert.equal(displayName({ handle: "bob.com", displayName: "  " }), "bob.com");
+  assert.equal(displayName({ handle: "handle.invalid" }), "Unknown name");
+});
+
+test("initial skips emoji and keeps letters outside the basic plane whole", () => {
+  assert.equal(initial("🎈 sam"), "S");
+  assert.equal(initial("𐐨x"), "𐐀");
+  assert.equal(initial("🎈"), "?");
+});
+
+test("thumbnail asks for the small picture and leaves other addresses alone", () => {
+  assert.equal(
+    thumbnail("https://cdn.bsky.app/img/avatar/plain/did:plc:a/cid@jpeg"),
+    "https://cdn.bsky.app/img/avatar_thumbnail/plain/did:plc:a/cid@jpeg",
+  );
+  assert.equal(thumbnail("https://example.com/a.png"), "https://example.com/a.png");
+});
+
+test("badgeText stays within what the badge can show", () => {
+  assert.deepEqual([0, 1, 99, 100].map(badgeText), ["", "1", "99", "99+"]);
 });

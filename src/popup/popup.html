@@ -7,66 +7,119 @@
     <link rel="stylesheet" href="popup-style.css" />
   </head>
   <body>
-    <header class="top-bar">
-      <h1>StreetPass for Bluesky</h1>
-      <span id="count" class="count" hidden></span>
-      <button id="clear" class="text-button" type="button" aria-live="polite" hidden>
-        Clear all
-      </button>
-    </header>
+    <div id="home" class="view">
+      <header class="top-bar">
+        <img class="logo" src="logo.svg" alt="" width="32" height="32" />
+        <h1>StreetPass for Bluesky</h1>
+        <button id="open-settings" class="icon-button" type="button" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58ZM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6Z" />
+          </svg>
+        </button>
+      </header>
 
-    <section id="access" class="access" hidden>
-      <p>Without access to websites, the extension can't find anyone.</p>
-      <button id="grant" class="filled-button" type="button">Allow access</button>
-    </section>
+      <main>
+        <section id="access" class="access" hidden>
+          <h2>Allow access to websites</h2>
+          <button id="grant" class="button filled" type="button">Allow access</button>
+        </section>
 
-    <div id="search-field" class="search" hidden>
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-        <path d="M19.6 21 13.3 14.7Q12.55 15.3 11.575 15.65 10.6 16 9.5 16 6.775 16 4.888 14.113 3 12.225 3 9.5 3 6.775 4.888 4.888 6.775 3 9.5 3 12.225 3 14.113 4.888 16 6.775 16 9.5 16 10.6 15.65 11.575 15.3 12.55 14.7 13.3L21 19.6ZM9.5 14Q11.375 14 12.688 12.688 14 11.375 14 9.5 14 7.625 12.688 6.312 11.375 5 9.5 5 7.625 5 6.312 6.312 5 7.625 5 9.5 5 11.375 6.312 12.688 7.625 14 9.5 14Z" />
-      </svg>
-      <input id="search" type="search" placeholder="Search" aria-label="Search people" autocomplete="off" />
+        <section id="here" class="here" aria-labelledby="site-name">
+          <div class="site-row">
+            <div class="row-text">
+              <h2 id="site-name"></h2>
+              <p id="site-status" role="status"></p>
+            </div>
+            <button id="page-action" class="button tonal" type="button" hidden></button>
+            <input id="site" class="switch" type="checkbox" role="switch" hidden />
+          </div>
+          <ul id="here-list" class="list"></ul>
+        </section>
+
+        <div id="search-field" class="search" hidden>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M19.6 21 13.3 14.7Q12.55 15.3 11.575 15.65 10.6 16 9.5 16 6.775 16 4.888 14.113 3 12.225 3 9.5 3 6.775 4.888 4.888 6.775 3 9.5 3 12.225 3 14.113 4.888 16 6.775 16 9.5 16 10.6 15.65 11.575 15.3 12.55 14.7 13.3L21 19.6ZM9.5 14Q11.375 14 12.688 12.688 14 11.375 14 9.5 14 7.625 12.688 6.312 11.375 5 9.5 5 7.625 5 6.312 6.312 5 7.625 5 9.5 5 11.375 6.312 12.688 7.625 14 9.5 14Z" />
+          </svg>
+          <input id="search" type="search" aria-label="Search people by name, handle or site" autocomplete="off" spellcheck="false" />
+          <button id="clear-search" class="icon-button" type="button" aria-label="Clear search" title="Clear search" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="groups"></div>
+
+        <section id="empty" class="empty" hidden>
+          <img src="logo.svg" alt="" width="96" height="96" />
+          <h2>Your list is empty</h2>
+          <button id="open-dns" class="button tonal" type="button">Find more with DNS</button>
+        </section>
+        <p id="no-match" class="no-match" role="status" hidden></p>
+      </main>
     </div>
 
-    <main id="groups"></main>
+    <div id="settings" class="view" hidden>
+      <header class="top-bar">
+        <button id="close-settings" class="icon-button" type="button" aria-label="Back" title="Back">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20Z" />
+          </svg>
+        </button>
+        <h1>Settings</h1>
+      </header>
 
-    <p id="empty" class="empty" hidden>
-      Nobody yet. When a site you visit uses its domain as a Bluesky handle,
-      or links to a Bluesky profile with <code>rel="me"</code>, its owner
-      shows up here.
-    </p>
-    <p id="no-match" class="empty" hidden>Nobody matches your search.</p>
+      <main>
+        <div class="rows">
+          <div class="row">
+            <label for="active" class="row-text">
+              <span class="row-label">Look for people</span>
+            </label>
+            <input id="active" class="switch" type="checkbox" role="switch" />
+          </div>
+          <div class="row">
+            <label for="dns-lookup" class="row-text">
+              <span class="row-label">Look up handles in DNS</span>
+              <span class="row-supporting">
+                Sends the domain of every site you visit to Cloudflare.
+              </span>
+            </label>
+            <input id="dns-lookup" class="switch" type="checkbox" role="switch" />
+          </div>
+        </div>
 
-    <section class="settings">
-      <div class="switch-row">
-        <label for="active" class="switch-text">
-          <span class="switch-label">Look for people</span>
-        </label>
-        <input id="active" class="switch" type="checkbox" role="switch" />
-      </div>
-      <div id="site-row" class="switch-row" hidden>
-        <label for="site" class="switch-text">
-          <span id="site-label" class="switch-label"></span>
-        </label>
-        <input id="site" class="switch" type="checkbox" role="switch" />
-      </div>
-      <div class="switch-row">
-        <label for="dns-lookup" class="switch-text">
-          <span class="switch-label">Look up handles in DNS</span>
-          <span class="switch-supporting">
-            Sends the domain of every site you visit to Cloudflare DNS. Most
-            custom handles are set in DNS, so this finds more people.
-          </span>
-        </label>
-        <input id="dns-lookup" class="switch" type="checkbox" role="switch" />
-      </div>
-    </section>
+        <section id="excluded-section" hidden>
+          <h2 id="excluded-title">Sites turned off</h2>
+          <ul id="excluded" class="rows" aria-labelledby="excluded-title"></ul>
+        </section>
 
-    <footer>
-      Inspired by
-      <a href="https://streetpass.social" target="_blank" rel="noreferrer">streetpass.social</a>.
-      Made by
-      <a href="https://bsky.app/profile/kosta.lol" target="_blank" rel="noreferrer">kosta.lol</a>.
-    </footer>
+        <section>
+          <div class="row">
+            <span id="total" class="row-text row-label"></span>
+            <button id="clear" class="button danger" type="button" aria-live="polite">Clear list</button>
+          </div>
+        </section>
+
+        <footer>
+          <p>
+            <span id="version"></span>
+            <a href="https://wakahuula.github.io/streetpass-bluesky/privacy.html" target="_blank" rel="noreferrer">Privacy policy</a>
+            <a href="https://github.com/wakahuula/streetpass-bluesky" target="_blank" rel="noreferrer">Source code</a>
+          </p>
+          <p>
+            Inspired by
+            <a href="https://streetpass.social" target="_blank" rel="noreferrer">streetpass.social</a>.
+            Made by
+            <a href="https://bsky.app/profile/kosta.lol" target="_blank" rel="noreferrer">kosta.lol</a>.
+          </p>
+        </footer>
+      </main>
+    </div>
+
+    <div id="snackbar" class="snackbar" hidden>
+      <span id="snackbar-text" role="status"></span>
+      <button id="undo" type="button">Undo</button>
+    </div>
 
     <template id="group-template">
       <section class="group">
@@ -78,11 +131,14 @@
     <template id="person-template">
       <li class="person">
         <a class="person-link" target="_blank" rel="noreferrer">
-          <span class="avatar" aria-hidden="true"><img alt="" /></span>
+          <span class="avatar" aria-hidden="true"></span>
           <span class="person-text">
-            <span class="name"></span>
+            <span class="name-line">
+              <span class="name" dir="auto"></span>
+              <span class="new" hidden>New</span>
+            </span>
             <span class="handle"></span>
-            <span class="source"></span>
+            <span class="source" hidden></span>
           </span>
         </a>
         <button class="icon-button" type="button">
@@ -90,6 +146,13 @@
             <path d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" />
           </svg>
         </button>
+      </li>
+    </template>
+
+    <template id="excluded-template">
+      <li class="row">
+        <span class="row-text row-label"></span>
+        <button class="button text" type="button">Turn on</button>
       </li>
     </template>
 

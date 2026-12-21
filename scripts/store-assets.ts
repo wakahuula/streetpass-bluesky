@@ -26,7 +26,7 @@ writeFileSync(`${out}/icon-128.png`, new Resvg(padded, { fitTo: { mode: "width",
 
 const file = (path: string) => pathToFileURL(resolve(path)).href;
 const font = file(
-  "node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2",
+  "node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-rond-normal.woff2",
 );
 const logo = `data:image/svg+xml;base64,${Buffer.from(iconSvg()).toString("base64")}`;
 
@@ -40,8 +40,7 @@ function page(body: string, colors: typeof light): string {
     * { box-sizing: border-box; margin: 0; }
     body { width: 100vw; height: 100vh; overflow: hidden; display: flex; align-items: center;
       background: ${colors.bg}; color: ${colors.text}; font-family: "Google Sans Flex", sans-serif; }
-    h1 { text-wrap: balance; font-weight: 600; letter-spacing: -0.02em; color: ${colors.fg}; }
-    p { font-weight: 400; }
+    h1 { text-wrap: balance; font-weight: 600; font-variation-settings: "ROND" 100; letter-spacing: -0.02em; color: ${colors.fg}; }
     .popup { border-radius: 28px; border: 1px solid rgb(127 127 127 / 0.25); overflow: hidden; flex: none; }
     .popup img { display: block; width: 100%; }
   </style></head><body>${body}</body></html>`;
@@ -60,7 +59,6 @@ const assets: Array<{ name: string; width: number; height: number; html: string 
         <div style="flex:1">
           <img src="${logo}" width="96" height="96" alt="">
           <h1 style="font-size:56px;line-height:64px;margin-top:32px">Find the people behind the sites you visit</h1>
-          <p style="font-size:24px;line-height:34px;margin-top:24px">Domain handles and rel="me" links, checked with Bluesky.</p>
         </div>
         <div class="popup" style="width:360px"><img src="${popupLight}" alt=""></div>
       </div>`,
@@ -75,7 +73,6 @@ const assets: Array<{ name: string; width: number; height: number; html: string 
       `<div style="display:flex;align-items:center;gap:96px;padding:0 120px;width:100%">
         <div style="flex:1">
           <h1 style="font-size:56px;line-height:64px">Your list stays on your device</h1>
-          <p style="font-size:24px;line-height:34px;margin-top:24px">No account, no analytics, no server of its own. Pause it any time, or turn it off for single sites.</p>
         </div>
         <div class="popup" style="width:360px"><img src="${popupDark}" alt=""></div>
       </div>`,
@@ -103,7 +100,6 @@ const assets: Array<{ name: string; width: number; height: number; html: string 
         <div>
           <img src="${logo}" width="120" height="120" alt="">
           <h1 style="font-size:64px;line-height:72px;margin-top:28px">StreetPass for Bluesky</h1>
-          <p style="font-size:28px;line-height:38px;margin-top:16px">Finds the Bluesky accounts behind the sites you visit.</p>
         </div>
         <div class="popup" style="width:360px;align-self:flex-start;margin-top:64px;border-bottom:0;border-radius:28px 28px 0 0"><img src="${popupLight}" alt=""></div>
       </div>`,
